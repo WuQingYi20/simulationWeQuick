@@ -1,0 +1,437 @@
+\documentclass[runningheads,a4paper,oribibl]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs} 
+\usepackage{float} 
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
+
+% Added algorithm packages for CS context
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% Fix conflict between llncs class and amsthm package
+\let\proof\relax
+\let\endproof\relax
+\usepackage{amsthm}
+
+\newtheorem{hypothesis}{Hypothesis}
+
+\begin{document}
+
+\pagestyle{headings}
+\mainmatter
+
+\title{The Hidden Lock: Why Identity Change Fails in Collective Action Dilemmas}
+
+\titlerunning{Identity Change in Collective Action}
+
+\author{Yifan Wu\textsuperscript{*}}
+
+\institute{
+    Department of Computing Science \\
+    Umeå University, Sweden \\
+    \email{yifan.wu@umu.se}
+}
+
+\maketitle
+
+\begin{abstract}
+Why do individuals fail to embrace collective identities even when cooperation is clearly beneficial? We propose that identity transitions in social dilemmas are constrained by a ``Triple Psychological Barrier'': activation thresholds, asymmetric switching costs due to loss aversion and betrayal aversion, and temporal accumulation of inertia. We develop an Agent-Based Model (ABM) calibrated with robust behavioral economics parameters to simulate these dynamics. Our results reveal emergent macro-level phenomena that cannot be explained by simple parameter aggregation: the system exhibits bi-stability and hysteresis loops, where disrupting established cooperation is significantly harder than building it. Furthermore, intervention efficacy decays exponentially with time, suggesting a critical ``Window of Opportunity.'' This work bridges the gap between micro-level cognitive biases and macro-level social tipping points, offering new insights for solving collective action problems in multi-agent systems.
+
+\keywords{Identity dynamics \and Emergence \and Collective action \and Agent-based modeling \and Hysteresis}
+\end{abstract}
+
+\section{Introduction}
+
+Why do collective action failures persist when solutions are scientifically known and economically viable? From climate summits to local resource management, the puzzle deepens: individuals increasingly recognize collective problems, yet behavioral change remains elusive.
+
+In Multi-Agent Systems (MAS) and social sciences, collective action success depends critically on whether agents reason from an I-frame (``What should I do?'') or We-frame (``What should we do?'') perspective \cite{bacharach2006beyond}. While extensive research has explored norm emergence \cite{sen2007emergence} and cooperation dynamics \cite{axelrod1981evolution}, existing game-theoretic models often treat identity shifts as frictionless optimization. They assume agents switch strategies whenever one becomes marginally more profitable \cite{smerilli2012we}, treating the switching process itself as costless and instantaneous.
+
+This assumption contradicts behavioral reality. Human decision-makers exhibit profound inertia, characterized by status quo bias and loss aversion \cite{kahneman1979prospect}. We propose that frame-switching is constrained by a ``Triple Psychological Barrier'': (1) \textit{activation thresholds} requiring minimum payoff advantages, (2) \textit{asymmetric switching costs} where abandoning a collective identity is costlier than abandoning an individual identity---grounded in both social identity theory \cite{brewer1999psychology} and betrayal aversion \cite{bohnet2004trust}, and (3) \textit{temporal accumulation} where sustained engagement amplifies inertia through habit formation \cite{wood2016psychology}.
+
+We develop a theoretical Agent-Based Model (ABM) to test how these micro-level cognitive biases aggregate into macro-level structural barriers. Unlike standard evolutionary game theory models that predict population equilibria based on replicator dynamics, our model demonstrates that identity inertia generates emergent properties such as bi-stability and hysteresis. These findings contribute to the MAS literature on norm emergence by highlighting the cognitive friction that precedes social change.
+
+\section{Related Work}
+
+\subsection{Norm Emergence in Multi-Agent Systems}
+The emergence of social norms has been a central topic in MAS. Sen and Airiau \cite{sen2007emergence} demonstrated how norms can emerge from learning in repeated interactions using reinforcement learning algorithms where agents update their probability of taking an action based on historical rewards. However, in such models, an agent has no ``loyalty'' to a previous strategy beyond the accumulated Q-value, which can be overwritten by a sequence of new rewards. Our work challenges this by introducing psychological friction---thresholds and inertia---that prevents switching even when utility incentives are present, creating a ``lock-in'' effect that cannot be overwritten simply by new rewards.
+
+\subsection{Evolutionary Game Theory with Switching Costs}
+While standard evolutionary models assume frictionless adaptation, some works have introduced switching costs. Perc and Szolnoki \cite{perc2010coevolutionary} explored co-evolutionary games where strategy changes incur costs, including network rewiring dynamics and inertia bonuses in strategy updating. However, these costs are typically fixed or symmetric---switching from Strategy A to B incurs cost $c$, and switching from B to A typically incurs the same cost $c$. Our model introduces \textit{asymmetric} switching costs such that:
+\begin{equation}
+\label{eq:asymmetric_cost}
+\text{Cost}(\text{We} \to \text{I}) \neq \text{Cost}(\text{I} \to \text{We})
+\end{equation}
+
+\subsection{The Psychology of Asymmetric Costs: From Ingroup Love to Betrayal Aversion}
+The psychological foundation for asymmetric switching costs draws on two complementary literatures. First, Brewer's \cite{brewer1999psychology} theory of ``Ingroup Love'' establishes that discrimination is driven more by favoritism toward one's own group than by active hostility toward outgroups, suggesting that the collective state possesses intrinsic value---an ``endowment'' that agents are reluctant to abandon.
+
+However, to mathematically formalize why $\lambda_{We} > \lambda_{I}$, we must look beyond affective attachment to the economics of trust. Bohnet and Zeckhauser \cite{bohnet2004trust} demonstrate through experimental comparisons of Trust Games (involving human counterparts) and Risky Dictator Games (involving chance) that humans are significantly less willing to take a risk when the bad outcome results from betrayal by another person than when it results from bad luck. People require a higher risk premium to expose themselves to betrayal, implying a specific disutility term associated with betrayal.
+
+Hong and Bohnet \cite{hong2007status} extend this finding, showing that betrayal aversion operates across different contexts and status relationships. Crucially, the transition from a We-frame to an I-frame in a social dilemma is functionally an act of betrayal---the agent defects from a collective agreement to harvest resources for themselves. Conversely, moving from I-frame to We-frame is an act of cooperation, which carries no betrayal penalty. This provides the rigorous micro-foundation for our asymmetric parameter $\lambda$.
+
+\subsection{Habit Formation and Identity Persistence}
+The temporal dimension of identity inertia connects to the psychology of habit formation. Lally et al. \cite{lally2010habits} conducted longitudinal studies showing that habit automaticity follows an asymptotic curve: initial repetitions produce large increases in automaticity, but gains diminish until a plateau is reached, typically around 66 days (range: 18--254 days). Wood and Rünger \cite{wood2016psychology} provide a comprehensive review characterizing habits as context-behavior associations that become the efficient, default mode of response. Crucially, this literature establishes that habit strength is \textit{bounded}---it reaches a maximum rather than increasing indefinitely---a property we incorporate into our temporal accumulation mechanism.
+
+\subsection{The Habit Discontinuity Hypothesis}
+Verplanken et al. \cite{verplanken2008context} proposed the habit discontinuity hypothesis: when context changes disrupt established habits, a ``window'' opens in which behavior becomes more susceptible to deliberate reconsideration. Field experiments by Verplanken and Roy \cite{verplanken2016empowering} confirmed that interventions promoting sustainable behaviors were significantly more effective among participants who had recently relocated, with this ``window of opportunity'' lasting approximately three months. This empirical finding provides external validation for the temporal dynamics we model.
+
+\subsection{Identity Economics and Utility Functions}
+Akerlof and Kranton \cite{akerlof2000economics} formalized the concept of ``Identity Utility,'' proposing that utility functions contain a term $I$ that penalizes deviations from norms associated with one's chosen social category. Our model's term $\alpha \cdot I_{identity}(f)$ in Equation~\ref{eq:utility} is functionally aligned with this framework, moving the specification from an ad hoc heuristic to established economic theory.
+
+\subsection{Social Dilemma Simulations}
+ABMs have been widely used to study social dilemmas in common-pool resource contexts as described by Hardin \cite{hardin1968tragedy} and Ostrom \cite{ostrom1990governing}. Most simulations focus on the evolution of cooperation strategies (e.g., Tit-for-Tat) \cite{gotts2003agent,janssen2002complexity}. Our work shifts the focus from \textit{strategy evolution} to \textit{frame evolution}---the cognitive lens through which agents evaluate their strategies. This aligns with the ``reasoning about reasoning'' approach in recent AI safety and cooperative AI literature \cite{dafoe2020open}.
+
+\section{Theoretical Framework}
+
+Following the identity economics framework of Akerlof and Kranton \cite{akerlof2000economics}, we model the subjective utility of an agent $i$ using frame $f \in \{I, We\}$ as:
+\begin{equation}
+\label{eq:utility}
+V_i^f(t) = U(X_i^f(t)) + \alpha \cdot I_{identity}(f) + \beta \cdot H_{i}(f, t)
+\end{equation}
+where $U(X) = \ln(X+1)$ is the logarithmic utility of material payoff $X$, reflecting diminishing sensitivity. The term $I_{identity}(f)$ represents the intrinsic utility derived from identity conformity, and $H_{i}(f, t)$ represents the habit strength associated with frame $f$.
+
+\subsection{Bounded Habit Formation}
+Following empirical findings that habit formation follows an asymptotic curve rather than unbounded growth \cite{lally2010habits,wood2016psychology}, we model identity inertia using a bounded habit strength function:
+\begin{equation}
+\label{eq:habit}
+H(t) = H_{max} \cdot (1 - e^{-k \cdot t})
+\end{equation}
+where $H_{max}$ represents the maximum achievable habit strength and $k$ controls the rate of habit formation. This specification captures two key empirical regularities: (1) early repetitions produce larger gains in automaticity than later repetitions, and (2) habit strength plateaus rather than growing indefinitely, preserving residual behavioral plasticity even for long-established identities.
+
+\subsection{Switching Probability}
+The decision to switch from current frame $f$ to alternative $f'$ is stochastic, governed by a sigmoid function of the effective utility differential $\Delta V_{eff}$:
+
+\begin{equation}
+\label{eq:switch_prob}
+P(switch) = \frac{1}{1 + e^{-\beta_{logit} (\Delta V_{eff} - \theta)}} \cdot (1 - H(t))
+\end{equation}
+
+This probability is modulated by three barriers:
+\begin{enumerate}
+    \item \textit{Activation Threshold ($\theta$)}: A minimum utility advantage is required to overcome cognitive inertia. This connects to Smerilli's \cite{smerilli2012we} concept of ``vacillation,'' but unlike her model where switches are triggered primarily by payoff comparisons (temptations), our model posits that agents are boundedly rational and will not calculate the switch unless the signal exceeds a noise threshold.
+    \item \textit{Asymmetric Loss Aversion ($\lambda$)}: The raw utility difference $\Delta V = V^{f'} - V^f$ is discounted asymmetrically. If switching from We $\to$ I, $\Delta V_{eff} = \Delta V / \lambda_{We}$; if I $\to$ We, $\Delta V_{eff} = \Delta V / \lambda_{I}$, with $\lambda_{We} > \lambda_{I}$. This asymmetry reflects the ``betrayal tax'' identified by Bohnet and Zeckhauser \cite{bohnet2004trust}: leaving a collective frame constitutes betrayal, while joining one does not.
+    \item \textit{Bounded Temporal Accumulation}: The switching probability is multiplied by $(1 - H(t))$, where $H(t)$ is the bounded habit strength. Unlike unbounded exponential decay, this formulation ensures that agents retain residual plasticity ($1 - H_{max}$) even after extended periods in a given frame, consistent with empirical habit formation research \cite{lally2010habits}.
+\end{enumerate}
+
+\section{Methods and Experimental Setup}
+
+\subsection{Resource Environment}
+We simulate a classic common-pool resource dilemma as described by Ostrom \cite{ostrom1990governing} and Hardin \cite{hardin1968tragedy}. A population of $N=100$ agents harvests a renewable resource $R_t$ with logistic growth:
+\begin{equation}
+\label{eq:resource}
+R_{t+1} = R_t + r \cdot R_t \left(1 - \frac{R_t}{K}\right) - \sum_{i=1}^N h_{i,t} - D_t
+\end{equation}
+Parameters are set to $K=1000$ and $r=0.3$.
+
+\paragraph{Harvest Strategy and Social Dilemma}
+To create a genuine tragedy of the commons, we design asymmetric harvest strategies that produce individual-collective tension:
+\begin{itemize}
+    \item \textbf{We-frame (Cooperative)}: Agents harvest conservatively at $h^{We} = 0.6 \cdot \frac{MSY}{N} \cdot a$, where $MSY = \frac{rK}{4}$ is the maximum sustainable yield and $a = \min(1, R_t/0.2K)$ is a resource availability factor.
+    \item \textbf{I-frame (Defecting)}: Agents harvest greedily at $h^{I} = 1.5 \cdot h^{We}$, obtaining 50\% more than cooperators.
+    \item \textbf{Damage Term}: I-frame agents cause additional resource damage $D_t$ beyond their harvest, representing overexploitation externalities (e.g., destruction of breeding stock, ecosystem degradation). This damage scales nonlinearly with the proportion of I-frame agents: $D_i = 0.5 \cdot h^I \cdot (1 + 3\phi^2)$, where $\phi$ is the I-frame proportion. This crowding effect captures the empirical finding that resource degradation accelerates when exploitation exceeds sustainable levels.
+\end{itemize}
+
+This design produces the classic dilemma structure: individual I-frame agents always receive higher immediate payoffs than We-frame agents ($\Delta U \approx 0.14$), yet collective adoption of I-frame causes resource collapse. The psychological barriers we model serve to protect cooperative equilibria from erosion by short-sighted defection.
+
+\subsection{Implementation}
+The model is implemented using the Mesa framework \cite{kazil2020utilizing}, a Python-based agent-based modeling library that provides a validated discrete-event scheduling engine. This ensures technical reproducibility and allows replication of our results.
+
+\subsection{Simulation Protocol}
+To ensure reproducibility, the agent decision process is formalized in Algorithm \ref{alg:frame_switching}. Agents estimate the utility of the alternative frame ($U_{alt}$) by conducting a counterfactual evaluation: ``If I had used the other frame given the current resource level $R_t$, what would my payoff have been?'' This assumes bounded rationality where agents can calculate immediate counterfactuals but do not perform deep forward planning.
+
+\begin{algorithm}
+\caption{Agent Frame Switching Logic (Per Step)}
+\label{alg:frame_switching}
+\begin{algorithmic}[1]
+\State \textbf{Input:} Current frame $f$, Invested time $t$, Threshold $\theta$, Loss Aversion $\lambda$, Habit parameters $H_{max}$, $k$
+\State Observe current resource $R_t$
+\State Calculate actual payoff $X_{curr}$ using current frame strategy
+\State Calculate counterfactual payoff $X_{alt}$ using alternative strategy
+\State $U_{curr} \leftarrow \ln(X_{curr} + 1)$; $U_{alt} \leftarrow \ln(X_{alt} + 1)$
+\State $\Delta V \leftarrow U_{alt} - U_{curr}$
+\If{$f == \text{"We"}$}
+    \State $\Delta V_{eff} \leftarrow \Delta V / \lambda_{We}$ \Comment{Apply Betrayal Aversion Barrier}
+\Else
+    \State $\Delta V_{eff} \leftarrow \Delta V / \lambda_{I}$
+\EndIf
+\State $H(t) \leftarrow H_{max} \cdot (1 - e^{-k \cdot t})$ \Comment{Bounded Habit Strength}
+\If{$\Delta V_{eff} < \theta$}
+    \State $P_{switch} \leftarrow 0$ \Comment{Threshold Barrier}
+\Else
+    \State $P_{base} \leftarrow \frac{1}{1 + e^{-5.0 (\Delta V_{eff} - \theta)}}$ \Comment{Sigmoid Activation}
+    \State $P_{switch} \leftarrow P_{base} \times (1 - H(t))$ \Comment{Bounded Temporal Barrier}
+\EndIf
+\State \textbf{Execute} switch with probability $P_{switch}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Calibration and Metrics}
+Parameters are calibrated from literature (Table~\ref{tab:parameters}). We run simulations for $T=200$ steps. For macro-level results (Figures~\ref{fig:heatmap}--\ref{fig:intervention}), each data point represents the average of 50 independent runs to ensure statistical robustness. The shaded areas in time-series plots represent the 95\% confidence interval.
+
+\begin{table}[htbp]
+\centering
+\caption{Model Parameters and Literature Calibration}
+\label{tab:parameters}
+\begin{tabular}{l p{1.5cm} p{5.5cm}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Role \& Source} \\
+\midrule
+Population ($N$) & $100$ & Agent count for statistical stability. \\
+Resource capacity ($K$) & $1000$ & Carrying capacity of the commons. \\
+Growth rate ($r$) & $0.3$ & Logistic regeneration rate. \\
+Temptation ratio & $1.5$ & I-frame harvest advantage over We-frame. \\
+Damage ratio & $0.5$ & Base overexploitation damage from I-frame. \\
+Loss Aversion ($\lambda_{We}$) & $2.0$ & \textbf{Asymmetry Magnitude}. Derived from Tversky \& Kahneman (1992) \cite{tversky1992advances}. \\
+Threshold ($\theta$) & $0.2$ & \textbf{Inertia}. Set above utility differential ($\Delta U \approx 0.14$) to block noise-driven switches. \\
+$H_{max}$ & $0.85$ & \textbf{Maximum Habit Strength}. Preserves 15\% residual plasticity, consistent with habit plateau findings \cite{lally2010habits}. \\
+$k$ & $0.05$ & \textbf{Habit Formation Rate}. Calibrated so 95\% of $H_{max}$ is reached at $t \approx 60$, approximating the median 66-day habit formation period \cite{lally2010habits}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results: Emergent Properties}
+
+The core contribution of our ABM lies in the emergent macro-level patterns that arise from agent interactions---phenomena that cannot be derived analytically from individual-level parameters alone.
+
+\subsection{Emergence of Bi-stability}
+Fig.~\ref{fig:heatmap} presents a phase diagram of the system state after 200 steps. We observe a distinct \textit{bi-stability}: the population does not settle in mixed states but converges to either full cooperation (green) or resource collapse (red). A sharp ``tipping point'' frontier emerges from the interaction between the initial critical mass of We-agents and the psychological threshold $\theta$. This non-linear phase transition is not explicitly coded but emerges from the feedback loops between resource abundance and frame stability. This finding aligns with the literature on social tipping points \cite{nyborg2016social}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\textwidth]{fig5_sensitivity_heatmap.png}
+    \caption{Sensitivity Heatmap showing emergent bi-stability. The sharp boundary between red (collapse) and green (sustainability) regions indicates a phase transition governed by initial conditions and thresholds.}
+    \label{fig:heatmap}
+\end{figure}
+
+\subsection{Hysteresis Loop and Path Dependence}
+We observe a strong \textit{hysteresis effect} (Fig. \ref{fig:hysteresis}). The path of building cooperation (ascending green line) is distinct from the path of eroding it (descending red line). The yellow area represents the ``Hysteresis Zone.'' This emergent property implies that a population locked in an I-frame resists positive incentives, but once locked in a We-frame, it becomes resilient against negative shocks. This asymmetry explains why ``starting is hard, but stopping is also hard,'' a phenomenon observed in real-world norm dynamics but often absent in standard Evolutionary Game Theory (EGT) models that assume symmetric switching costs.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{fig6_hysteresis_loop.png}
+    \caption{Hysteresis Loop. The system exhibits path dependence: it is harder to build cooperation from scratch (green line) than to maintain it once established (red line).}
+    \label{fig:hysteresis}
+\end{figure}
+
+\subsection{The Window of Opportunity}
+Finally, we test the temporal sensitivity of interventions. We introduced an identical intervention (forcibly converting 40\% of I-agents to We-agents) at different time steps. As shown in Fig.~\ref{fig:intervention}, interventions at $t=10$ and $t=20$ successfully tip the system into a sustainable state. However, the \textit{exact same intervention} at $t=50$ fails. This ``Window of Opportunity'' is an emergent outcome of the bounded habit formation mechanism interacting with resource dynamics. Notably, this finding aligns with empirical evidence from the habit discontinuity literature: Verplanken and Roy \cite{verplanken2016empowering} found that the effectiveness of behavioral interventions decayed substantially after approximately three months following a context change.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\textwidth]{fig7_early_intervention.png}
+    \caption{Early Intervention Efficacy. Identical interventions succeed early (t=0, 10, 20) but fail later (t=50+) due to accumulated identity inertia.}
+    \label{fig:intervention}
+\end{figure}
+
+\subsection{Ablation Study: Decomposing the Triple Barrier}
+
+To isolate the contribution of each psychological barrier, we conduct systematic ablation experiments comparing seven model variants (Table \ref{tab:ablation_variants}). Each variant selectively enables or disables components of the Triple Barrier mechanism.
+
+\begin{table}[htbp]
+\centering
+\caption{Ablation Study: Model Variants and Barrier Configurations}
+\label{tab:ablation_variants}
+\begin{tabular}{l c c c p{4cm}}
+\toprule
+\textbf{Variant} & \textbf{$\theta$} & \textbf{Asymmetry} & \textbf{Temporal} & \textbf{Description} \\
+\midrule
+Baseline & 0 & None & None & No psychological barriers \\
+M1 & 0.2 & None & None & Threshold only \\
+M2 & 0.2 & Symmetric & None & Threshold + symmetric loss aversion \\
+M3 & 0.2 & Asymmetric & None & Threshold + betrayal aversion \\
+M4a & 0.2 & None & Unbounded & Threshold + exponential decay \\
+M4b & 0.2 & None & Bounded & Threshold + bounded habit formation \\
+Full & 0.2 & Asymmetric & Bounded & Complete Triple Barrier model \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{The Protective Role of Psychological Barriers}
+
+Fig. \ref{fig:ablation_comparison} presents the core ablation results. The most striking finding is the stark contrast between the Baseline model (no barriers) and all barrier-equipped variants. At 60\% initial We-frame proportion, the Baseline model achieves 0\% survival rate---cooperation collapses in every simulation run, even when starting from a cooperative majority. In contrast, models with psychological barriers achieve 40--60\% survival rates under identical initial conditions.
+
+This result challenges the intuitive interpretation of psychological barriers as ``obstacles to change.'' Rather than impeding beneficial behavioral shifts, the threshold mechanism ($\theta = 0.2$) filters out noise-driven defections that would otherwise cascade through the population. The barrier serves a \textit{protective} function, preventing the erosion of cooperation by short-sighted individual calculations.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\textwidth]{fig10_ablation_comparison.png}
+    \caption{Ablation Study Results. (a) Final cooperation level at initial We-ratio of 0.3. (b) Critical mass: minimum initial cooperation required for 50\% survival probability. (c) Final resource levels. The Baseline model (no barriers) shows the poorest outcomes across all metrics.}
+    \label{fig:ablation_comparison}
+\end{figure}
+
+\subsubsection{Barrier Sufficiency in the Current Parameter Regime}
+
+A notable finding is that once the activation threshold is introduced (M1), the marginal contribution of additional barriers (M2, M3, M4a, M4b) is modest and within statistical noise. This suggests that in our current parameter regime, a single barrier mechanism---the activation threshold---is sufficient to stabilize cooperative equilibria.
+
+This finding has theoretical implications. The threshold ($\theta = 0.2$) exceeds the utility differential between frames ($\Delta U \approx 0.14$), effectively blocking switching decisions entirely. Under these conditions, the asymmetric loss aversion and temporal accumulation mechanisms have limited additional effect because the threshold barrier already filters out the switching incentive.
+
+However, we note that this apparent redundancy is parameter-dependent. In environments with stronger temptations (higher $\Delta U$), or under external shocks that temporarily increase defection incentives, the layered barrier structure would provide additional resilience. The ``belt and suspenders'' design ensures robustness across a wider range of conditions than any single mechanism alone.
+
+\subsubsection{Path Dependence and Hysteresis}
+
+Fig. \ref{fig:hysteresis_comparison} compares the hysteresis effects across variants with different asymmetry modes. Models with asymmetric loss aversion (M3, Full) exhibit pronounced path dependence: the final cooperation level depends not only on the initial proportion but also on the direction of approach. This emergent property validates the theoretical prediction that betrayal aversion creates an asymmetric ``stickiness'' that makes established cooperation more resilient than nascent cooperation.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\textwidth]{fig11_hysteresis_comparison.png}
+    \caption{Path Dependence Comparison. Models with asymmetric loss aversion (M3, Full) show larger hysteresis areas, indicating stronger path dependence and resistance to perturbation.}
+    \label{fig:hysteresis_comparison}
+\end{figure}
+
+\subsubsection{Trajectory Dynamics}
+
+Fig. \ref{fig:trajectories} illustrates representative trajectories for each variant, revealing qualitative differences in system dynamics. The Baseline model shows rapid, monotonic decline toward defection. Models with barriers exhibit more stable trajectories with occasional fluctuations that do not cascade into collapse.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\textwidth]{fig13_trajectory_comparison.png}
+    \caption{Dynamic Trajectories. Each panel shows 10 independent simulation runs. The Baseline model shows rapid cooperation collapse, while barrier-equipped models maintain more stable cooperation levels.}
+    \label{fig:trajectories}
+\end{figure}
+
+\section{Discussion}
+
+Our results challenge the prevailing assumption in MAS and evolutionary game theory that identity shifts are frictionless responses to marginal utility changes. The emergent phenomena we observe---bi-stability, hysteresis, and the ``Window of Opportunity''---cannot be derived from standard models where agents optimize continuously. These macro-level patterns arise specifically from the interaction of the Triple Psychological Barrier we formalize.
+
+\subsection{The Protective Function of Psychological Barriers}
+
+The ablation study reveals a counterintuitive finding: psychological barriers serve a \textit{protective} rather than \textit{restrictive} role in collective action. The Baseline model---lacking any switching friction---shows catastrophic cooperation collapse even when starting from highly cooperative initial conditions. This occurs because individual agents, optimizing myopically, cannot resist the temptation of higher immediate payoffs from defection, triggering a cascade that destroys the commons.
+
+The activation threshold ($\theta$) filters out noise-driven switches, preventing small utility advantages from eroding cooperation. Rather than ``locking agents in'' to suboptimal states, the barrier preserves the collective gains that cooperation provides. This reframing has implications for policy: interventions that reduce psychological switching costs may inadvertently destabilize cooperative equilibria.
+
+\subsection{Theoretical Contribution: From Ingroup Love to Betrayal Aversion}
+
+The key theoretical innovation lies in grounding asymmetric switching costs not merely in the affective attachment described by Brewer \cite{brewer1999psychology}, but in the quantifiable phenomenon of betrayal aversion \cite{bohnet2004trust,hong2007status}. While Brewer's ``Ingroup Love'' establishes that collective identity possesses intrinsic value, this psychological insight alone cannot justify a specific mathematical asymmetry. Bohnet and Zeckhauser's experimental findings provide the necessary economic mechanism: agents attach a heightened disutility to outcomes involving the violation of social trust. 
+
+This distinction matters for modeling. The transition from We-frame to I-frame constitutes betrayal---an agent defects from an implicit collective agreement. The reverse transition, from I-frame to We-frame, constitutes joining rather than betraying. This directional asymmetry generates the ``betrayal tax'' ($\lambda_{We} > \lambda_{I}$) that drives our emergent hysteresis effects. By integrating betrayal aversion with Akerlof and Kranton's \cite{akerlof2000economics} identity economics framework, we move beyond ad hoc parameterization toward a theoretically grounded utility specification.
+
+\subsection{Bounded Habit Formation and the Window of Opportunity}
+
+Our adoption of bounded habit formation (Equation~\ref{eq:habit}) represents a methodological improvement over unbounded exponential decay models. The asymptotic curve specification is directly grounded in longitudinal empirical research: Lally et al. \cite{lally2010habits} demonstrated that habit automaticity increases rapidly during initial repetitions but plateaus after a median of 66 days. This bounded formulation has two important consequences for our model.
+
+First, it preserves residual plasticity. Even agents with long-established identities retain a $(1 - H_{max})$ probability multiplier for switching, reflecting the empirical observation that habits can be disrupted even when strongly established \cite{wood2016psychology}. Second, the bounded formulation provides a natural mechanism for the ``Window of Opportunity'' that aligns with the habit discontinuity hypothesis \cite{verplanken2008context}. Field experiments have confirmed that behavioral interventions are substantially more effective when delivered during periods of context change, with effectiveness decaying over approximately three months \cite{verplanken2016empowering}. Our model generates this temporal pattern endogenously through the interaction of habit dynamics with resource feedback loops.
+
+\subsection{Comparison with Existing Models}
+
+Our findings extend the MAS norm emergence literature in a specific direction. Sen and Airiau's \cite{sen2007emergence} reinforcement learning agents can overwrite previous strategies given sufficient new rewards; our agents exhibit ``lock-in'' that resists such overwriting. Perc and Szolnoki's \cite{perc2010coevolutionary} co-evolutionary models incorporate switching costs, but these costs are typically symmetric. Our asymmetric specification, grounded in betrayal aversion, produces qualitatively different dynamics: the hysteresis loop (Fig. \ref{fig:hysteresis}) demonstrates that building cooperation requires different conditions than maintaining it.
+
+The ``Window of Opportunity'' finding (Fig.~\ref{fig:intervention}) carries particular significance. Standard policy models often assume that intervention efficacy depends primarily on magnitude---a sufficiently large subsidy or penalty should shift behavior. Our model suggests that bounded habit formation creates path dependence: identical interventions succeed early but fail late. This challenges the implicit assumption in nudging literature that behavioral interventions are history-independent.
+
+\subsection{Limitations}
+
+Several limitations warrant acknowledgment. First, our agents evaluate counterfactuals using current resource levels rather than forecasting future states, representing bounded rationality that may not capture all decision-making contexts. Second, the model assumes a well-mixed population; real social systems exhibit network structure that could amplify or dampen the effects we observe. Third, while we calibrate $\lambda$ from Tversky and Kahneman's \cite{tversky1992advances} loss aversion estimates, direct empirical measurement of betrayal aversion in environmental contexts remains limited. Fourth, our habit formation parameters are derived from individual-level health behavior studies \cite{lally2010habits}; whether identical dynamics apply to collective identity adoption requires further empirical investigation. Fifth, our resource dynamics follow a standard logistic model; alternative specifications (e.g., threshold effects, stochastic shocks) might produce different emergent patterns.
+
+Sixth, our ablation study revealed limited differentiation between barrier variants beyond the Baseline vs. barrier-equipped distinction. The activation threshold alone appears sufficient to stabilize cooperation in our current parameter regime ($\theta = 0.2 > \Delta U \approx 0.14$). This finding may indicate that: (1) a single barrier mechanism provides adequate protection when calibrated above the temptation level, or (2) differentiation between asymmetric loss aversion, temporal accumulation, and their combinations requires more extreme parameter values or environmental stressors to manifest. Future work should systematically explore parameter sensitivity and test whether layered barriers provide additional resilience under adversarial conditions (e.g., sudden resource shocks, influx of defectors).
+
+\section{Conclusion}
+
+We began with a puzzle: why do collective action failures persist when solutions are known and viable? Our answer centers on the ``Hidden Lock''---the Triple Psychological Barrier that constrains identity transitions in social dilemmas. The activation threshold ($\theta$) prevents agents from responding to marginal incentives. Asymmetric switching costs, grounded in betrayal aversion, make abandoning collective identity costlier than abandoning individual identity. Bounded temporal accumulation hardens these barriers over time while preserving residual plasticity.
+
+This work makes three contributions. First, we bridge micro-level cognitive biases and macro-level social phenomena by demonstrating how individual-level loss aversion and betrayal aversion aggregate into population-level bi-stability and hysteresis. Second, we provide a computational mechanism for the persistence of collective action failures: the activation threshold blocks the linear optimization that standard models assume. Third, we identify the ``Window of Opportunity'' as an emergent property with direct policy relevance---intervention timing matters as much as intervention magnitude, consistent with empirical findings from the habit discontinuity literature \cite{verplanken2008context,verplanken2016empowering}.
+
+Future work should explore how network topology influences these dynamics. Local clustering might lower activation thresholds through social proof, potentially widening the ``Window of Opportunity.'' Empirical validation---particularly measuring betrayal aversion in environmental decision-making contexts---would strengthen the model's applicability. The Hidden Lock is not immutable; understanding its mechanism is the first step toward finding the key.
+
+\begin{thebibliography}{99}
+
+\bibitem{akerlof2000economics}
+Akerlof, G. A., \& Kranton, R. E. (2000). Economics and identity. \textit{The Quarterly Journal of Economics}, 115(3), 715--753.
+
+\bibitem{axelrod1981evolution}
+Axelrod, R., \& Hamilton, W. D. (1981). The evolution of cooperation. \textit{Science}, 211(4489), 1390--1396.
+
+\bibitem{bacharach2006beyond}
+Bacharach, M. (2006). \textit{Beyond Individual Choice: Teams and Frames in Game Theory}. Princeton University Press.
+
+\bibitem{bohnet2004trust}
+Bohnet, I., \& Zeckhauser, R. (2004). Trust, risk and betrayal. \textit{Journal of Economic Behavior \& Organization}, 55(4), 467--484.
+
+\bibitem{brewer1986choice}
+Brewer, M. B., \& Kramer, R. M. (1986). Choice behavior in social dilemmas: Effects of social identity, group size, and decision framing. \textit{Journal of Personality and Social Psychology}, 50(3), 543--549.
+
+\bibitem{brewer1999psychology}
+Brewer, M. B. (1999). The psychology of prejudice: Ingroup love or outgroup hate? \textit{Journal of Social Issues}, 55(3), 429--444.
+
+\bibitem{collins2004interaction}
+Collins, R. (2004). \textit{Interaction Ritual Chains}. Princeton University Press.
+
+\bibitem{dafoe2020open}
+Dafoe, A., Bachrach, Y., Hadfield, G., Horvitz, E., Larson, K., \& Graepel, T. (2020). Open problems in cooperative AI. \textit{arXiv preprint arXiv:2012.08630}.
+
+\bibitem{gotts2003agent}
+Gotts, N. M., Polhill, J. G., \& Law, A. N. R. (2003). Agent-based simulation of socio-ecological systems: The hope, the hype, and the reality. \textit{Lecture Notes in Artificial Intelligence}. Springer.
+
+\bibitem{hardin1968tragedy}
+Hardin, G. (1968). The tragedy of the commons. \textit{Science}, 162(3859), 1243--1248.
+
+\bibitem{hong2007status}
+Hong, K., \& Bohnet, I. (2007). Status and distrust: The relevance of inequality and betrayal aversion. \textit{Journal of Economic Psychology}, 28(2), 197--213.
+
+\bibitem{janssen2002complexity}
+Janssen, M. A. (2002). \textit{Complexity and ecosystem management: the theory and practice of multi-agent systems}. Edward Elgar Publishing.
+
+\bibitem{kahneman1979prospect}
+Kahneman, D., \& Tversky, A. (1979). Prospect theory: An analysis of decision under risk. \textit{Econometrica}, 47(2), 263--291.
+
+\bibitem{kazil2020utilizing}
+Kazil, J., Masad, D., \& Crooks, A. (2020). Utilizing Python for agent-based modeling: The Mesa framework. In \textit{Social, Cultural, and Behavioral Modeling} (pp. 308--317). Springer.
+
+\bibitem{kollmuss2002mind}
+Kollmuss, A., \& Agyeman, J. (2002). Mind the gap: Why do people act environmentally and what are the barriers to pro-environmental behavior? \textit{Environmental Education Research}, 8(3), 239--260.
+
+\bibitem{kramer1984effects}
+Kramer, R. M., \& Brewer, M. B. (1984). Effects of group identity on resource use in a simulated commons dilemma. \textit{Journal of Personality and Social Psychology}, 46(5), 1044--1057.
+
+\bibitem{lally2010habits}
+Lally, P., Van Jaarsveld, C. H., Potts, H. W., \& Wardle, J. (2010). How are habits formed: Modelling habit formation in the real world. \textit{European Journal of Social Psychology}, 40(6), 998--1009.
+
+\bibitem{nyborg2016social}
+Nyborg, K., Anderies, J. M., Dannenberg, A., Lindahl, T., Schill, C., Schlüter, M., ... \& De Zeeuw, A. (2016). Social tipping points in systems to adapt to climate change. \textit{Science}, 354(6312), 1167--1168.
+
+\bibitem{olson1965logic}
+Olson, M. (1965). \textit{The Logic of Collective Action: Public Goods and the Theory of Groups}. Harvard University Press.
+
+\bibitem{ostrom1990governing}
+Ostrom, E. (1990). \textit{Governing the Commons: The Evolution of Institutions for Collective Action}. Cambridge University Press.
+
+\bibitem{perc2010coevolutionary}
+Perc, M., \& Szolnoki, A. (2010). Coevolutionary games---a mini review. \textit{BioSystems}, 99(2), 109--125.
+
+\bibitem{schelling1960strategy}
+Schelling, T. C. (1960). \textit{The Strategy of Conflict}. Harvard University Press.
+
+\bibitem{sen2007emergence}
+Sen, S., \& Airiau, S. (2007). Emergence of norms through social learning. \textit{IJCAI}, 1507, 1512.
+
+\bibitem{smerilli2012we}
+Smerilli, A. (2012). We-thinking and vacillation between frames: Filling a gap in Bacharach's theory. \textit{Theory and Decision}, 73(4), 539--551.
+
+\bibitem{tajfel1979integrative}
+Tajfel, H., \& Turner, J. C. (1979). An integrative theory of intergroup conflict. In W. G. Austin \& S. Worchel (Eds.), \textit{The Social Psychology of Intergroup Relations} (pp. 33--47). Brooks/Cole.
+
+\bibitem{turner1987rediscovering}
+Turner, J. C., Hogg, M. A., Oakes, P. J., Reicher, S. D., \& Wetherell, M. S. (1987). \textit{Rediscovering the Social Group: A Self-Categorization Theory}. Basil Blackwell.
+
+\bibitem{tversky1992advances}
+Tversky, A., \& Kahneman, D. (1992). Advances in prospect theory: Cumulative representation of uncertainty. \textit{Journal of Risk and Uncertainty}, 5(4), 297--323.
+
+\bibitem{verplanken2008context}
+Verplanken, B., Walker, I., Davis, A., \& Jurasek, M. (2008). Context change and travel mode choice: Combining the habit discontinuity and self-activation hypotheses. \textit{Journal of Environmental Psychology}, 28(2), 121--127.
+
+\bibitem{verplanken2016empowering}
+Verplanken, B., \& Roy, D. (2016). Empowering interventions to promote sustainable lifestyles: Testing the habit discontinuity hypothesis in a field experiment. \textit{Journal of Environmental Psychology}, 46, 127--138.
+
+\bibitem{wood2016psychology}
+Wood, W., \& Rünger, D. (2016). Psychology of habit. \textit{Annual Review of Psychology}, 67, 289--314.
+
+\bibitem{yuki2014culture}
+Yuki, M., \& Brewer, M. B. (Eds.). (2014). \textit{Culture and Group Processes}. Oxford University Press.
+
+\end{thebibliography}
+
+\end{document}
